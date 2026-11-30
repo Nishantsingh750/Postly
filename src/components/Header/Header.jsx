@@ -1,105 +1,91 @@
 import React, { useState } from "react";
 import { Container, Logo, LogoutBtn } from "..";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { useSelector } from "react-redux";
+import { BRAND } from "../../brand";
+
+const linkClass = ({ isActive }) =>
+  `rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+    isActive ? "bg-lav-100 text-brand" : "text-mute hover:bg-lav-100 hover:text-ink"
+  }`;
 
 function Header() {
   const authStatus = useSelector((state) => state.auth.status);
-  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const navItems = [
     { name: "Home", slug: "/", active: true },
-    { name: "Login", slug: "/login", active: !authStatus },
-    { name: "Signup", slug: "/signup", active: !authStatus },
-    { name: "All Posts", slug: "/all-posts", active: authStatus },
-    { name: "Add Post", slug: "/add-post", active: authStatus },
-  ];
+    { name: "All posts", slug: "/all-posts", active: authStatus },
+    { name: "Log in", slug: "/login", active: !authStatus },
+  ].filter((i) => i.active);
 
   return (
-    <header className="bg-gradient-to-r from-purple-700 via-purple-800 to-black shadow-md sticky top-0 z-50 text-white">
+    <header className="sticky top-0 z-50 border-b border-line bg-white/85 backdrop-blur-lg">
       <Container>
-        <nav className="flex items-center justify-between py-3 ">
-          {/* Logo */}
-          <Link to="/" className="flex items-center space-x-2">
-            <div className="w-14 h-14 overflow-hidden rounded-full">
-    <Logo width="56px" height="56px" />
-  </div>
-            <span className="text-lg text-white font-semibold tracking-wide hidden sm:block">
-              Postly
-            </span>
+        <nav className="flex h-16 items-center justify-between gap-4">
+          <Link to="/" className="flex items-center gap-2.5" onClick={() => setMenuOpen(false)}>
+            <Logo width="38px" />
+            <span className="text-xl font-extrabold tracking-tight">{BRAND}</span>
           </Link>
 
-          {/* Hamburger Button */}
-          <button
-            className="sm:hidden flex flex-col space-y-1 focus:outline-none"
-            onClick={() => setMenuOpen(!menuOpen)}
-          >
-            <span className="block w-6 h-0.5 bg-white rounded"></span>
-            <span className="block w-6 h-0.5 bg-white rounded"></span>
-            <span className="block w-6 h-0.5 bg-white rounded"></span>
-          </button>
+          <div className="hidden items-center gap-1 sm:flex">
+            {navItems.map((item) => (
+              <NavLink key={item.name} to={item.slug} end className={linkClass}>
+                {item.name}
+              </NavLink>
+            ))}
+            {authStatus ? (
+              <>
+                <Link to="/add-post" className="btn-grad ml-2 rounded-full px-5 py-2.5 text-sm font-semibold">
+                  + New post
+                </Link>
+                <span className="ml-2"><LogoutBtn /></span>
+              </>
+            ) : (
+              <Link to="/signup" className="btn-grad ml-2 rounded-full px-5 py-2.5 text-sm font-semibold">
+                Sign up
+              </Link>
+            )}
+          </div>
 
-          {/* Desktop Menu */}
-          <ul className="hidden sm:flex items-center gap-5">
-            {navItems.map(
-              (item) =>
-                item.active && (
-                  <li key={item.name}>
-                    <button
-                      onClick={() => navigate(item.slug)}
-                      className="text-sm sm:text-base font-medium px-4 py-2 rounded-full hover:bg-purple-600 transition"
-                    >
-                      {item.name}
-                    </button>
-                  </li>
-                )
-            )}
-            {authStatus && (
-              <li>
-                <LogoutBtn />
-              </li>
-            )}
-          </ul>
+          <button
+            className="flex h-10 w-10 flex-col items-center justify-center gap-[5px] rounded-full hover:bg-lav-100 sm:hidden"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+          >
+            <span className={`h-0.5 w-5 rounded bg-ink transition-transform ${menuOpen ? "translate-y-[7px] rotate-45" : ""}`} />
+            <span className={`h-0.5 w-5 rounded bg-ink transition-opacity ${menuOpen ? "opacity-0" : ""}`} />
+            <span className={`h-0.5 w-5 rounded bg-ink transition-transform ${menuOpen ? "-translate-y-[7px] -rotate-45" : ""}`} />
+          </button>
         </nav>
       </Container>
 
-      {/* Side Menu Overlay (Right Slide) */}
-      <div
-        className={`fixed top-0 right-0 h-full w-64 bg-white/10 backdrop-blur-lg shadow-2xl border-l border-white/20 transform transition-transform duration-300 ease-in-out ${
-          menuOpen ? "translate-x-0" : "translate-x-full"
-        } sm:hidden z-40`}
-      >
-        <div className="flex flex-col items-start p-6 space-y-4 text-white">
-          <button
-            className="self-end text-gray-300 hover:text-white text-2xl mb-4"
-            onClick={() => setMenuOpen(false)}
-          >
-            ✕
-          </button>
-
-          {navItems.map(
-            (item) =>
-              item.active && (
-                <button
-                  key={item.name}
-                  onClick={() => {
-                    navigate(item.slug);
-                    setMenuOpen(false);
-                  }}
-                  className="w-full text-left text-lg px-4 py-2 rounded-md hover:bg-white/20 transition"
-                >
+      {menuOpen && (
+        <div className="border-t border-line bg-white sm:hidden">
+          <Container>
+            <div className="flex flex-col gap-1 py-3">
+              {navItems.map((item) => (
+                <NavLink key={item.name} to={item.slug} end onClick={() => setMenuOpen(false)} className={linkClass}>
                   {item.name}
-                </button>
-              )
-          )}
-          {authStatus && (
-            <div className="mt-4">
-              <LogoutBtn />
+                </NavLink>
+              ))}
+              {authStatus ? (
+                <>
+                  <Link to="/add-post" onClick={() => setMenuOpen(false)} className="btn-grad mt-2 rounded-full px-5 py-3 text-center text-sm font-semibold">
+                    + New post
+                  </Link>
+                  <div className="mt-2"><LogoutBtn /></div>
+                </>
+              ) : (
+                <Link to="/signup" onClick={() => setMenuOpen(false)} className="btn-grad mt-2 rounded-full px-5 py-3 text-center text-sm font-semibold">
+                  Sign up
+                </Link>
+              )}
             </div>
-          )}
+          </Container>
         </div>
-      </div>
+      )}
     </header>
   );
 }

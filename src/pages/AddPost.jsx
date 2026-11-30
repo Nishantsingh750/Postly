@@ -4,7 +4,7 @@ import { PostForm } from '../components'
 
 function AddPost() {
   return (
-    <div className='py-8 bg-gradient-to-t from-black-100 to-white'>
+    <div className='bg-lav-50 py-10'>
         <Container>
             <PostForm />
         </Container>

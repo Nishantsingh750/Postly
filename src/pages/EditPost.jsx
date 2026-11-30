@@ -21,9 +21,9 @@ function EditPost() {
     }
   }, [slug, navigate]);
   return post ? (
-    <div className="py-8">
+    <div className="bg-lav-50 py-10">
       <Container>
-        <postform post={post} />
+        <PostForm post={post} />
       </Container>
     </div>
   ) : null;

@@ -6,8 +6,8 @@ import { Provider } from 'react-redux'
 import store from './Store/store.js'
 import { RouterProvider, createBrowserRouter } from 'react-router-dom'
 import Home from './pages/Home.jsx'
-import {AuthLayout, Login} from './components/index.js'
-import Loginp from './pages/Loginp.jsx'
+import {AuthLayout} from './components/index.js'
+import Login from './pages/Login.jsx'
 import AddPost from "./pages/AddPost";
 import Signup from './pages/Signup';
 import EditPost from "./pages/EditPost";
@@ -27,7 +27,7 @@ const router = createBrowserRouter([
             path: "/login",
             element: (
                 <AuthLayout authentication={false}>
-                   <Loginp />
+                   <Login />
                 </AuthLayout>
             ),
         },

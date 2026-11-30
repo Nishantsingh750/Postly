@@ -1,68 +1,85 @@
-import React ,{useState} from 'react'
-import { Link,useNavigate } from 'react-router-dom'
-import { login as authLogin } from '../Store/authSlice' // ✅ Named import
-import {Button, Input, Logo} from '.'
-import { useDispatch} from 'react-redux'
-import authService from '../appwrite/auth'
-import {useForm} from 'react-hook-form'
+import React, { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { login as authLogin } from "../Store/authSlice";
+import { Button, Input } from ".";
+import AuthShell from "./AuthShell";
+import { useDispatch } from "react-redux";
+import { useForm } from "react-hook-form";
+import api from "../services/api";
 
 function Login() {
-    const navigate = useNavigate()
-    const dispatch = useDispatch()
-    const {register, handleSubmit} = useForm()
-    const [error, setError] = useState("")
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const { register, handleSubmit } = useForm();
+  const [error, setError] = useState("");
 
-  const login = async(data) => {
-    setError("")
-    try{
-      const session = await authService.login(data)
-      if(session){
-        const userData = await authService.getCurrentUser()
-        if(userData) dispatch(authLogin(userData));
-        navigate("/")
-      }
-    }catch(error){
-      setError(error.message)
+  const login = async (data) => {
+    setError("");
+
+    try {
+      const response = await api.post("/auth/login", data);
+
+      const { token, user } = response.data;
+
+      localStorage.setItem("token", token);
+      dispatch(authLogin(user));
+      navigate("/");
+    } catch (error) {
+      setError(
+        error.response?.data?.message || error.message || "Login failed",
+      );
     }
-  }
-  return (
-   <div className="flex items-center justify-center">
-      <div
-        className={`mx-auto w-full max-w-lg bg-gray-100 rounded-xl p-10 border border-black/10`}
-      >
-        <div className="mb-2 flex justify-center">
-                        <span className="inline-block w-full max-w-[100px]">
-                            <Logo width="100%" />
-                        </span>
-            </div>
-            <h2 className="text-center text-2xl font-bold leading-tight text-black">
-              Log in to your account
-            </h2>
-            <p className='mt-2 text-center text-base text-black/60'>
-            Don&apos;t have any account? &nbsp;
-            <Link to="/signup" className='font-medium text-primary transition-all duration-200 hover:underline'>Sign Up</Link>
-            </p>
-            {error && <p className='text-red-500 text-center'>{error }</p>}
-            <form onSubmit={handleSubmit(login)} className='mt-8'>
-              <div className='space-y-5'>
-                <Input label="Email" placeholder="Enter your email" type="email" {...register("email",{
-                  required: true,
-                  validate: {
-                    matchpattern: (value) =>{
-                      /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/.test(value) || "email address must be a valid address"
-                    }
-                  }
-                })} />
-                <Input  label ="Password" type="password" placeholder="Enter" {...register("password",{
-                  required:true,
-                })}/>
-                <Button type ="submit" className="mx-auto block px-6 py-3 bg-purple-600 text-white rounded-full hover:bg-purple-700 transition">Log in</Button>
-              </div>
+  };
 
-            </form>
-          </div>
-      </div>
-  )
+  return (
+    <AuthShell
+      title="Welcome back"
+      subtitle={
+        <>
+          New to Postly?{" "}
+          <Link
+            to="/signup"
+            className="font-semibold text-brand hover:underline"
+          >
+            Create an account
+          </Link>
+        </>
+      }
+    >
+      {error && (
+        <p
+          role="alert"
+          className="mt-5 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700"
+        >
+          {error}
+        </p>
+      )}
+
+      <form onSubmit={handleSubmit(login)} className="mt-8 space-y-5">
+        <Input
+          label="Email"
+          placeholder="you@example.com"
+          type="email"
+          {...register("email", {
+            required: "Email is required",
+          })}
+        />
+
+        <Input
+          label="Password"
+          type="password"
+          placeholder="Your password"
+          {...register("password", {
+            required: "Password is required",
+          })}
+        />
+
+        <Button type="submit" className="w-full py-3.5 text-base">
+          Log in
+        </Button>
+      </form>
+    </AuthShell>
+  );
 }
 
-export default Login
+export default Login;

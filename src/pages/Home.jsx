@@ -1,85 +1,177 @@
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import appwriteService from "../appwrite/config";
-import { Container, PostCard } from "../components";
+import { PostCard } from "../components";
+import MediaView from "../components/MediaView";
+import PlaneField from "../components/PlaneField";
+import { BRAND } from "../brand";
+import { formatDate } from "../components/PostCard";
 
 function Home() {
   const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+
   const authStatus = useSelector((state) => state.auth.status);
   const navigate = useNavigate();
 
   useEffect(() => {
-    appwriteService.getPosts().then((posts) => {
-      if (posts) {
-        setPosts(posts.documents);
-      }
-    });
+    appwriteService
+      .getPosts()
+      .then((response) => {
+        if (response) setPosts(response.documents || []);
+      })
+      .catch((error) => console.error("Unable to load posts:", error))
+      .finally(() => setLoading(false));
   }, []);
 
-  // Button click handler
-  const handleAction = () => {
-    if (authStatus) {
-      navigate("/add-post");
-    } else {
-      navigate("/login");
-    }
-  };
+  const handleAction = () => navigate(authStatus ? "/add-post" : "/signup");
+  const delay = (n) => ({ animationDelay: `${n * 0.12}s` });
 
   return (
-    <div className="w-full bg-gray-100 pt-14">
-      <div className="min-h-screen px-4 py-10">
-        <div className="max-w-5xl mx-auto text-center">
-          <h1 className="text-5xl font-bold text-gray-800 mb-4">
-            Welcome to <span className="text-purple-600">Postly</span>
+    <div className="bg-lav-50 text-ink">
+      {/* Hero: the paper plane flies behind the copy and chases the cursor. */}
+      <section className="relative isolate overflow-hidden border-b border-line bg-white">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_10%,#efebff,transparent_55%)]" />
+        <PlaneField />
+        <div className="relative mx-auto max-w-7xl px-4 pb-24 pt-20 sm:px-6 lg:pb-32 lg:pt-28">
+          <h1
+            className="rise max-w-3xl text-5xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl"
+            style={delay(0)}
+          >
+            Post what's on your mind. See who answers.
           </h1>
-          <p className="text-lg text-gray-600 mb-8">
-            Create. Edit. Share your thoughts with the world through beautifully crafted posts.
+          <p className="rise mt-6 max-w-xl text-lg text-mute" style={delay(1)}>
+            {BRAND} is where your thoughts, photos and ideas find people who
+            care. Write your first post in a minute.
           </p>
-          <div className="flex justify-center gap-4">
+          <div
+            className="rise mt-9 flex flex-wrap items-center gap-4"
+            style={delay(2)}
+          >
             <button
               onClick={handleAction}
-              className="px-6 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition"
+              className="btn-grad rounded-full px-8 py-4 text-base font-semibold"
             >
-              Get Started
+              {authStatus ? "Create a post" : "Join Postly"}
             </button>
-          </div>
-        </div>
-
-        {/* Feature Cards */}
-        <div className="mt-20 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
-          {["Write", "Edit", "Publish"].map((item, idx) => (
-            <div
-              key={idx}
-              className="bg-white p-6 rounded-2xl shadow-md hover:shadow-xl transition cursor-pointer"
-              onClick={handleAction}
+            <a
+              href="/all-posts"
+              className="rounded-full border border-line bg-white px-8 py-4 text-base font-semibold transition-colors hover:border-brand hover:text-brand"
             >
-              <h3 className="text-xl font-semibold text-purple-700 mb-2">{item}</h3>
-              <p className="text-gray-600">
-                {item === "Write" && "Use our intuitive editor to write your thoughts."}
-                {item === "Edit" && "Revise your posts easily with auto-saving drafts."}
-                {item === "Publish" && "Share with the world in one click."}
-              </p>
-            </div>
-          ))}
+              Browse the feed
+            </a>
+          </div>
+          <p
+            className="rise mt-8 hidden text-sm text-mute [@media(hover:hover)]:block"
+            style={delay(3)}
+          >
+            Move your mouse around. The plane follows.
+          </p>
         </div>
+      </section>
 
-        {/* Latest Posts Section */}
-        {posts.length > 0 && (
-          <div className="mt-20 py-10 bg-gradient-to-b from-purple-200 via-purple-100 to-white rounded-3xl">
-            <h2 className="text-3xl font-bold text-gray-800 mb-8 text-center">
-              Latest Posts
+      {/* Feed + sidebar */}
+      <section
+        id="feed"
+        className="mx-auto grid max-w-7xl scroll-mt-20 gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px]"
+      >
+        <div>
+          <div className="mb-6 flex items-end justify-between gap-4">
+            <h2 className="text-3xl font-extrabold tracking-tight">
+              Latest posts
             </h2>
-            <div className="flex flex-wrap justify-center">
-              {posts.map((post) => (
-                <div key={post.$id} className="p-2 w-full sm:w-1/2 lg:w-1/4">
-                  <PostCard {...post} />
-                </div>
+            <Link
+              to="/all-posts"
+              className="text-sm font-semibold text-brand hover:underline"
+            >
+              View all
+            </Link>
+          </div>
+
+          {loading ? (
+            <div className="space-y-6">
+              {[1, 2].map((n) => (
+                <div
+                  key={n}
+                  className="h-96 animate-pulse rounded-3xl bg-white"
+                />
               ))}
             </div>
+          ) : posts.length > 0 ? (
+            <div className="mx-auto max-w-2xl space-y-6 lg:mx-0">
+              {posts.slice(0, 6).map((post) => (
+                <PostCard key={post.$id} {...post} />
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-3xl border border-dashed border-lav-200 bg-white px-6 py-16 text-center">
+              <h3 className="text-xl font-bold">Your feed starts here</h3>
+              <p className="mx-auto mt-2 max-w-md text-sm text-mute">
+                There are no published posts yet. Be the first to share
+                something.
+              </p>
+              <button
+                onClick={handleAction}
+                className="btn-grad mt-6 rounded-full px-6 py-3 text-sm font-semibold"
+              >
+                Create the first post
+              </button>
+            </div>
+          )}
+        </div>
+
+        <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
+          <div className="rounded-3xl bg-gradient-to-br from-[#6a4cff] to-[#312e81] p-6 text-white shadow-lift">
+            <h3 className="text-xl font-extrabold">
+              {authStatus ? "Got something to share?" : "Join the conversation"}
+            </h3>
+            <p className="mt-2 text-sm text-white/80">
+              {authStatus
+                ? "Add a photo, write a caption and publish."
+                : "Create an account to post, like and comment."}
+            </p>
+            <button
+              onClick={handleAction}
+              className="mt-5 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-indigo-deep transition-transform hover:-translate-y-0.5"
+            >
+              {authStatus ? "New post" : "Sign up free"}
+            </button>
           </div>
-        )}
-      </div>
+
+          {posts.length > 0 && (
+            <div className="rounded-3xl border border-line bg-white p-5 shadow-card">
+              <h3 className="font-bold">Recently added</h3>
+              <ul className="mt-3 space-y-3">
+                {posts.slice(0, 5).map((p) => (
+                  <li key={p.$id}>
+                    <Link to={`/post/${p.$id}`} className="group flex gap-3">
+                      {p.featuredImage ? (
+                        <MediaView
+                          id={p.featuredImage}
+                          className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                        />
+                      ) : (
+                        <span className="avatar flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-lg font-bold">
+                          {p.Title?.charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold group-hover:text-brand">
+                          {p.Title}
+                        </span>
+                        <span className="text-xs text-mute">
+                          {formatDate(p.$createdAt)}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </aside>
+      </section>
     </div>
   );
 }
