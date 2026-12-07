@@ -1,63 +1,60 @@
-import conf from '../conf/conf.js';
-import { Client, Account, ID } from "appwrite";
+import api from "../services/api";
 
+class AuthService {
+  async createAccount({ email, password, name }) {
+    try {
+      // Register user in MongoDB
+      await api.post("/auth/register", {
+        name,
+        email,
+        password,
+      });
 
-export class AuthService {
-    client = new Client();
-    account;
-
-    constructor() {
-        this.client
-            .setEndpoint(conf.appwriteUrl)
-            .setProject(conf.appwriteProjectId);
-        this.account = new Account(this.client);
-            
+      // Automatically log in after successful registration
+      return await this.login({ email, password });
+    } catch (error) {
+      console.error("Signup error:", error.response?.data || error.message);
+      throw error;
     }
+  }
 
-    async createAccount({email, password, name}) {
-        try {
-            const userAccount = await this.account.create(ID.unique(), email, password, name);
-            if (userAccount) {
-                // call another method
-                return this.login({email, password});
-            } else {
-               return  userAccount;
-            }
-        } catch (error) {
-            throw error;
-        }
-    }
+  async login({ email, password }) {
+    try {
+      const response = await api.post("/auth/login", {
+        email,
+        password,
+      });
 
-    async login({email, password}) {
-        try {
-            return await this.account.createEmailPasswordSession(email, password);
-        } catch (error) {
-            throw error;
-        }
-    }
+      if (response.data.token) {
+        localStorage.setItem("token", response.data.token);
+      }
 
-    async getCurrentUser() {
-        try {
-            return await this.account.get();
-        } catch (error) {
-            console.log("Appwrite serive :: getCurrentUser :: error", error);
-        }
-        return null;
+      return response.data;
+    } catch (error) {
+      console.error("Login error:", error.response?.data || error.message);
+      throw error;
     }
+  }
 
-    async logout() {
-        try {
-            await this.account.deleteSessions();
-            localStorage.clear();
-            sessionStorage.clear();
-        } catch (error) {
-            console.log("Appwrite serive :: logout :: error", error);
-        }
+  async getCurrentUser() {
+    try {
+      const response = await api.get("/auth/profile");
+      return response.data.user || response.data;
+    } catch (error) {
+      console.error(
+        "Get current user error:",
+        error.response?.data || error.message,
+      );
+      return null;
     }
+  }
+
+  async logout() {
+    localStorage.removeItem("token");
+    sessionStorage.clear();
+  }
 }
 
 const authService = new AuthService();
 
-export default authService
-
-
+export default authService;
