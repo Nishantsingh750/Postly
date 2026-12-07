@@ -1,4 +1,5 @@
 const User = require("../models/User");
+const cloudinary = require("../config/cloudinary");
 
 // Get logged-in user's profile
 const getProfile = async (req, res) => {
@@ -109,6 +110,59 @@ const getUserById = async (req, res) => {
   }
 };
 
+const updateProfilePicture = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        message: "Please select an image",
+      });
+    }
+
+    const user = await User.findById(req.userId);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    const result = await new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        {
+          folder: "postly/profile-pictures",
+          resource_type: "image",
+        },
+        (error, result) => {
+          if (error) reject(error);
+          else resolve(result);
+        },
+      );
+
+      stream.end(req.file.buffer);
+    });
+
+    user.profilePicture = result.secure_url;
+    await user.save();
+
+    res.status(200).json({
+      message: "Profile picture updated successfully",
+      user: {
+        _id: user._id,
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        profilePicture: user.profilePicture,
+      },
+    });
+  } catch (error) {
+    console.error("Profile picture error:", error);
+
+    res.status(500).json({
+      message: "Failed to update profile picture",
+    });
+  }
+};
+
 
 module.exports = {
   getProfile,
@@ -116,4 +170,5 @@ module.exports = {
   unfollowUser,
   searchUsers,
   getUserById,
+  updateProfilePicture
 };

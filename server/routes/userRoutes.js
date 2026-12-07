@@ -1,4 +1,5 @@
 const express = require("express");
+const upload = require("../middleware/upload");
 
 const {
   getProfile,
@@ -6,6 +7,7 @@ const {
   unfollowUser,
   searchUsers,
   getUserById,
+  updateProfilePicture
 } = require("../controllers/userController");
 
 const authMiddleware = require("../middleware/authMiddleware");
@@ -26,5 +28,12 @@ router.delete("/:id/follow", authMiddleware, unfollowUser);
 
 // Public user profile
 router.get("/:id", authMiddleware, getUserById);
+
+router.put(
+  "/profile-picture",
+  authMiddleware,
+  upload.single("profilePicture"),
+  updateProfilePicture,
+);
 
 module.exports = router;
